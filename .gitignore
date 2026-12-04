@@ -1,0 +1,29 @@
+# Dependencies
+node_modules/
+
+# WXT & build outputs
+.wxt/
+.output/
+dist/
+coverage/
+
+# Environment files (keep .env.example tracked)
+.env
+.env.*
+!.env.example
+
+# Logs
+*.log
+npm-debug.log*
+pnpm-debug.log*
+
+# OS files
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# IDE & editor personal configuration
+.vscode/
+.idea/
+*.swp
+*.swo
