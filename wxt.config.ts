@@ -32,8 +32,8 @@ export default defineConfig({
     name: 'TrackDrop',
     description:
       'Hear it. Pick it. Save it. Add the currently playing YouTube Music song to a personal YouTube playlist in one click.',
-    version: '0.1.0',
-    permissions: ['identity', 'storage', 'tabs'],
+    version: '0.2.0',
+    permissions: ['identity', 'storage'],
     host_permissions: [
       'https://music.youtube.com/*',
       'https://www.googleapis.com/*',

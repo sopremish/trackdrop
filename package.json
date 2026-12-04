@@ -1,6 +1,6 @@
 {
   "name": "trackdrop",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "description": "Hear it. Pick it. Save it. Add the currently playing YouTube Music song to a personal YouTube playlist in one click.",
   "type": "module",

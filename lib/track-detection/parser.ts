@@ -80,10 +80,12 @@ export function sanitizeThumbnailUrl(src: string | null | undefined): string | u
   if (!src) return undefined;
   const trimmed = src.trim();
   if (!trimmed) return undefined;
-  if (trimmed.startsWith('https://') || trimmed.startsWith('http://')) {
-    return trimmed;
+  try {
+    const parsed = new URL(trimmed);
+    return parsed.protocol === 'https:' ? parsed.toString() : undefined;
+  } catch {
+    return undefined;
   }
-  return undefined;
 }
 
 export function detectPlaybackState(doc: Document): boolean {

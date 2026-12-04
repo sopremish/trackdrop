@@ -37,7 +37,7 @@ function setupChromeMock(options: {
     runtime: {
       lastError: undefined as { message: string } | undefined,
       getManifest: () => ({
-        version: '0.1.0',
+        version: '0.2.0',
         oauth2: { client_id: options.clientId },
       }),
       onMessage: {
@@ -81,6 +81,7 @@ function setupChromeMock(options: {
       clearAllCachedAuthTokens: vi.fn((cb: () => void) => cb()),
     },
     tabs: {
+      create: vi.fn(),
       query: vi.fn(async () => options.tabs ?? []),
       get: vi.fn(async (tabId: number) =>
         (options.tabs ?? []).find((t) => t.id === tabId),
@@ -116,13 +117,22 @@ function setupChromeMock(options: {
   return chromeMock;
 }
 
-async function flushEffects() {
+async function flushEffects(ms = 20) {
   await act(async () => {
-    await new Promise((resolve) => setTimeout(resolve, 20));
+    await new Promise((resolve) => setTimeout(resolve, ms));
   });
 }
 
-describe('Popup App integration flow', () => {
+function setInputValue(input: HTMLInputElement, value: string) {
+  const nativeSetter = Object.getOwnPropertyDescriptor(
+    HTMLInputElement.prototype,
+    'value',
+  )?.set;
+  nativeSetter?.call(input, value);
+  input.dispatchEvent(new Event('input', { bubbles: true }));
+}
+
+describe('Popup App integration flow (v0.2 redesign)', () => {
   let container: HTMLDivElement;
   let root: Root;
 
@@ -142,7 +152,7 @@ describe('Popup App integration flow', () => {
     vi.restoreAllMocks();
   });
 
-  it('shows setup guidance when OAuth Client ID is still placeholder and no track is open', async () => {
+  it('shows disconnected welcome state and setup notice when OAuth Client ID is unconfigured', async () => {
     setupChromeMock({
       clientId: 'YOUR_CHROME_EXTENSION_OAUTH_CLIENT_ID.apps.googleusercontent.com',
       tabs: [],
@@ -153,15 +163,56 @@ describe('Popup App integration flow', () => {
     });
     await flushEffects();
 
-    expect(container.textContent).toContain('No track detected.');
+    expect(container.textContent).toContain('No track playing');
+    expect(container.textContent).toContain('Your playlists are waiting.');
     expect(container.textContent).toContain('OAuth Client ID not configured');
+    expect(container.textContent).toContain('v0.2.0');
     const connectBtn = Array.from(container.querySelectorAll('button')).find(
       (b) => b.textContent?.includes('Connect Google'),
     );
     expect(connectBtn?.disabled).toBe(true);
   });
 
-  it('loads playlists when connected, detects track, and adds song in one click', async () => {
+  it('renders connected no-track state with Open YouTube Music CTA and skeleton loading', async () => {
+    const chromeMock = setupChromeMock({
+      clientId: '1234567890-valid.apps.googleusercontent.com',
+      token: 'valid-token',
+      tabs: [],
+    });
+
+    let resolvePlaylists!: (res: Response) => void;
+    const pendingFetch = new Promise<Response>((resolve) => {
+      resolvePlaylists = resolve;
+    });
+    vi.stubGlobal('fetch', vi.fn(() => pendingFetch));
+
+    await act(async () => {
+      root.render(<App />);
+    });
+    await flushEffects();
+
+    expect(container.textContent).toContain('No track playing');
+    expect(container.querySelector('[aria-label="Loading playlists"]')).not.toBeNull();
+
+    const openYtmBtn = Array.from(container.querySelectorAll('button')).find(
+      (b) => b.textContent?.includes('Open YouTube Music'),
+    );
+    expect(openYtmBtn).toBeDefined();
+    await act(async () => {
+      openYtmBtn!.click();
+    });
+    expect(chromeMock.tabs.create).toHaveBeenCalledWith({
+      url: 'https://music.youtube.com',
+    });
+
+    await act(async () => {
+      resolvePlaylists(new Response(JSON.stringify({ items: [] }), { status: 200 }));
+    });
+    await flushEffects();
+    expect(container.textContent).toContain('No playlists found');
+  });
+
+  it('supports connected track playing, filtering, one-click add, duplicate handling, and settings disconnect', async () => {
     setupChromeMock({
       clientId: '1234567890-valid.apps.googleusercontent.com',
       token: 'valid-token',
@@ -199,6 +250,11 @@ describe('Popup App integration flow', () => {
           JSON.stringify({
             items: [
               {
+                id: 'PL_CHILL',
+                snippet: { title: 'Chill' },
+                contentDetails: { itemCount: 12 },
+              },
+              {
                 id: 'PL_SYNTH',
                 snippet: { title: 'Synth Favorites' },
                 contentDetails: { itemCount: 4 },
@@ -208,13 +264,18 @@ describe('Popup App integration flow', () => {
           { status: 200 },
         ),
       )
-      // Duplicate check GET /playlistItems
+      // First click: duplicate check GET /playlistItems (empty) -> POST /playlistItems
       .mockResolvedValueOnce(
         new Response(JSON.stringify({ items: [] }), { status: 200 }),
       )
-      // Insert POST /playlistItems
       .mockResolvedValueOnce(
         new Response(JSON.stringify({ id: 'item-1' }), { status: 200 }),
+      )
+      // Second click on Chill: duplicate check finds existing item
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify({ items: [{ id: 'existing' }] }), {
+          status: 200,
+        }),
       );
 
     vi.stubGlobal('fetch', fetchMock);
@@ -226,19 +287,148 @@ describe('Popup App integration flow', () => {
 
     expect(container.textContent).toContain('Midnight City');
     expect(container.textContent).toContain('M83');
+    expect(container.textContent).toContain('Playing');
     expect(container.textContent).toContain('Synth Favorites');
 
-    const playlistBtn = Array.from(container.querySelectorAll('button')).find(
-      (b) => b.textContent?.includes('Synth Favorites'),
-    );
-    expect(playlistBtn).toBeDefined();
-
+    // Filter locally
+    const filterInput = container.querySelector<HTMLInputElement>(
+      'input[aria-label="Find a playlist"]',
+    )!;
     await act(async () => {
-      playlistBtn!.click();
+      setInputValue(filterInput, 'Synth');
+    });
+    expect(container.textContent).toContain('Synth Favorites');
+    expect(container.textContent).not.toContain('Chill');
+
+    // Clear filter
+    const clearBtn = container.querySelector<HTMLButtonElement>(
+      'button[aria-label="Clear playlist filter"]',
+    )!;
+    await act(async () => {
+      clearBtn.click();
+    });
+    expect(container.textContent).toContain('Chill');
+
+    // One-click add to Synth Favorites
+    const synthBtn = container.querySelector<HTMLButtonElement>(
+      'button[aria-label="Add to Synth Favorites"]',
+    )!;
+    await act(async () => {
+      synthBtn.click();
     });
     await flushEffects();
 
-    expect(container.textContent).toContain('Added to Synth Favorites ✓');
+    expect(container.textContent).toContain('Added to Synth Favorites!');
     expect(container.textContent).toContain('5 tracks');
+
+    // Duplicate check feedback on Chill
+    const chillBtn = container.querySelector<HTMLButtonElement>(
+      'button[aria-label="Add to Chill"]',
+    )!;
+    await act(async () => {
+      chillBtn.click();
+    });
+    await flushEffects();
+
+    expect(container.textContent).toContain('Already in Chill');
+
+    // Settings screen & two-step disconnect confirmation
+    const settingsBtn = container.querySelector<HTMLButtonElement>(
+      'button[aria-label="Open settings"]',
+    )!;
+    await act(async () => {
+      settingsBtn.click();
+    });
+    expect(container.textContent).toContain('About TrackDrop');
+    expect(container.textContent).toContain('Connected to Google');
+
+    const disconnectBtn = Array.from(container.querySelectorAll('button')).find(
+      (b) => b.textContent?.includes('Disconnect Google'),
+    )!;
+    await act(async () => {
+      disconnectBtn.click();
+    });
+    expect(container.textContent).toContain('Confirm disconnect');
+  });
+
+  it('displays paused status and handles API errors cleanly without exposing raw payloads', async () => {
+    setupChromeMock({
+      clientId: '1234567890-valid.apps.googleusercontent.com',
+      token: 'valid-token',
+      tabs: [
+        {
+          id: 9,
+          windowId: 1,
+          title: 'YouTube Music',
+          url: 'https://music.youtube.com/watch?v=9bZkp7q19f0',
+          active: true,
+          audible: false,
+        },
+      ],
+      trackByTabId: {
+        9: {
+          ok: true,
+          status: 'detected',
+          track: {
+            videoId: '9bZkp7q19f0',
+            title: 'Paused Track',
+            artist: 'Artist P',
+            isPlaying: false,
+            source: 'youtube-music',
+            detectedAt: 1700000000000,
+          },
+        },
+      },
+    });
+
+    const fetchMock = vi
+      .fn<typeof fetch>()
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            items: [
+              {
+                id: 'PL_ERR',
+                snippet: { title: 'Roadtrip' },
+                contentDetails: { itemCount: 7 },
+              },
+            ],
+          }),
+          { status: 200 },
+        ),
+      )
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            error: {
+              code: 403,
+              message: 'Raw internal stack details',
+              errors: [{ reason: 'quotaExceeded' }],
+            },
+          }),
+          { status: 403 },
+        ),
+      );
+
+    vi.stubGlobal('fetch', fetchMock);
+
+    await act(async () => {
+      root.render(<App />);
+    });
+    await flushEffects();
+
+    expect(container.textContent).toContain('Paused');
+
+    const roadtripBtn = container.querySelector<HTMLButtonElement>(
+      'button[aria-label="Add to Roadtrip"]',
+    )!;
+    await act(async () => {
+      roadtripBtn.click();
+    });
+    await flushEffects();
+
+    expect(container.textContent).toContain("Couldn't add to Roadtrip");
+    expect(container.textContent).toContain('YouTube API quota exceeded');
+    expect(container.textContent).not.toContain('Raw internal stack details');
   });
 });

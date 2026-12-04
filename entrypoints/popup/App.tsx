@@ -31,15 +31,15 @@ const INITIAL_AUTH_STATUS: AuthStatus = {
 const INITIAL_TRACK_RESOLUTION: TrackResolutionState = {
   kind: 'unavailable',
   reason: 'no_track',
-  message: 'No track detected. Open YouTube Music and start playing something.',
+  message: 'Open YouTube Music and play something you love.',
   tabs: [],
 };
 
 function getExtensionVersion(): string {
   try {
-    return chrome.runtime.getManifest().version ?? '0.1.0';
+    return chrome.runtime.getManifest().version ?? '0.2.0';
   } catch {
-    return '0.1.0';
+    return '0.2.0';
   }
 }
 
@@ -60,6 +60,7 @@ export default function App() {
   const [playlistsError, setPlaylistsError] = useState<string | null>(null);
 
   const [pendingPlaylistId, setPendingPlaylistId] = useState<string | null>(null);
+  const [failedPlaylistId, setFailedPlaylistId] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<FeedbackBannerState | null>(null);
   const [savedByVideoId, setSavedByVideoId] = useState<Record<string, string[]>>({});
 
@@ -88,11 +89,12 @@ export default function App() {
       await extensionStorage.setPlaylistsCache(freshPlaylists);
     } catch (err) {
       if (err instanceof GoogleAuthError) {
-        setAuthStatus({
+        setAuthStatus((prev) => ({
           isConfigured: err.code !== 'not_configured',
           isConnected: false,
+          redirectUrl: prev.redirectUrl,
           error: err.toAuthError(),
-        });
+        }));
         setPlaylists([]);
         setPlaylistsError(err.message);
       } else if (err instanceof YouTubeApiError) {
@@ -155,6 +157,7 @@ export default function App() {
       preferredTabIdRef.current = tabId;
       await extensionStorage.setPreferredTabId(tabId);
       setFeedback(null);
+      setFailedPlaylistId(null);
       await refreshTrack(tabId);
     },
     [refreshTrack],
@@ -163,6 +166,7 @@ export default function App() {
   const handleConnect = useCallback(async () => {
     setIsConnecting(true);
     setFeedback(null);
+    setFailedPlaylistId(null);
     try {
       const status = await googleAuthService.connect();
       setAuthStatus(status);
@@ -199,6 +203,7 @@ export default function App() {
       setPlaylists([]);
       setPlaylistsError(null);
       setFeedback(null);
+      setFailedPlaylistId(null);
       setSavedByVideoId({});
       setShowSettings(false);
     } finally {
@@ -234,6 +239,7 @@ export default function App() {
       }
 
       setPendingPlaylistId(playlist.id);
+      setFailedPlaylistId(null);
       setFeedback(null);
 
       try {
@@ -245,11 +251,13 @@ export default function App() {
           !freshSnapshot.track
         ) {
           await refreshTrack();
+          setFailedPlaylistId(playlist.id);
           setFeedback({
             kind: 'error',
-            message:
+            title: 'Track no longer available',
+            detail:
               freshSnapshot?.reason ??
-              'The current track is no longer available on YouTube Music.',
+              'Open YouTube Music and play a track to save it.',
           });
           return;
         }
@@ -258,7 +266,8 @@ export default function App() {
           await refreshTrack();
           setFeedback({
             kind: 'info',
-            message: `Track changed to "${freshSnapshot.track.title}" — click again to add this song.`,
+            title: `Track changed to "${freshSnapshot.track.title}"`,
+            detail: 'Click the playlist again to save the new song.',
           });
           return;
         }
@@ -282,43 +291,52 @@ export default function App() {
           });
           setFeedback({
             kind: 'success',
-            message: `Added to ${playlist.title} ✓`,
+            title: `Added to ${playlist.title}!`,
+            detail: `${freshSnapshot.track.title} is now in your playlist.`,
           });
         } else if (outcome.status === 'already_exists') {
           markSavedForTrack(outcome.videoId, playlist.id);
           setFeedback({
             kind: 'info',
-            message: `Already in ${playlist.title} ✓`,
+            title: `Already in ${playlist.title}`,
+            detail: `${freshSnapshot.track.title} is already saved there.`,
           });
         } else {
+          setFailedPlaylistId(playlist.id);
           setFeedback({
             kind: 'error',
-            message: outcome.message,
+            title: `Couldn't add to ${playlist.title}`,
+            detail: outcome.message,
             retryPlaylist: outcome.retryable ? playlist : undefined,
           });
         }
       } catch (err) {
+        setFailedPlaylistId(playlist.id);
         if (err instanceof GoogleAuthError) {
-          setAuthStatus({
+          setAuthStatus((prev) => ({
             isConfigured: err.code !== 'not_configured',
             isConnected: false,
+            redirectUrl: prev.redirectUrl,
             error: err.toAuthError(),
-          });
+          }));
           setFeedback({
             kind: 'error',
-            message: err.message,
+            title: 'Google authorization needed',
+            detail: err.message,
             reconnectRequired: true,
           });
         } else if (err instanceof YouTubeApiError) {
           setFeedback({
             kind: 'error',
-            message: err.message,
+            title: `Couldn't add to ${playlist.title}`,
+            detail: err.message,
             retryPlaylist: err.retryable ? playlist : undefined,
           });
         } else {
           setFeedback({
             kind: 'error',
-            message: 'Failed to add track to playlist.',
+            title: `Couldn't add to ${playlist.title}`,
+            detail: 'Unexpected error while saving track. Try again.',
             retryPlaylist: playlist,
           });
         }
@@ -330,7 +348,7 @@ export default function App() {
   );
 
   return (
-    <div className="flex h-[520px] min-h-[460px] w-[360px] flex-col bg-[#101113] text-[#F4F4F5]">
+    <div className="flex h-[540px] min-h-[480px] w-[360px] flex-col overflow-x-hidden bg-[#171416] text-[#F2E4D3]">
       <Header
         authStatus={authStatus}
         showSettings={showSettings}
@@ -371,8 +389,10 @@ export default function App() {
               playlistsError={playlistsError}
               canAddTrack={Boolean(currentTrack)}
               pendingPlaylistId={pendingPlaylistId}
+              failedPlaylistId={failedPlaylistId}
               savedPlaylistIdsForTrack={savedPlaylistIdsForTrack}
               feedback={feedback}
+              onDismissFeedback={() => setFeedback(null)}
               onRefreshPlaylists={() => void fetchPlaylists()}
               onSelectPlaylist={(playlist) => void handleSelectPlaylist(playlist)}
               onReconnect={() => void handleConnect()}

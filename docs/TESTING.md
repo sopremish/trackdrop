@@ -40,8 +40,10 @@ All external network calls (`fetch`), Chrome extension APIs (`chrome.identity`, 
   - `401` expired token silent refresh and single retry
   - Disconnected transition when silent refresh fails
 - `tests/popupFlow.test.tsx`
-  - Welcome/unconfigured UI state
-  - Connected track detection + 1-click playlist insertion feedback
+  - Disconnected welcome state & unconfigured setup notice
+  - Connected no-track state with Open YouTube Music CTA & skeleton loading
+  - Connected playing state, local filtering, 1-click add, duplicate feedback, and two-step settings disconnect confirmation
+  - Paused playback state & sanitized API quota error handling
 
 ## Manual Live Integration Checklist (Requires Real Google OAuth Client ID)
 

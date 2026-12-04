@@ -15,11 +15,11 @@
 
 Configured in `wxt.config.ts`:
 
-- `permissions`: `identity`, `storage`, `tabs`
+- `permissions`: `identity`, `storage`
 - `host_permissions`: `https://music.youtube.com/*`, `https://www.googleapis.com/*`
 - `oauth2.scopes`: `https://www.googleapis.com/auth/youtube.force-ssl`
 
-No broad `<all_urls>` or `scripting` permissions are requested.
+No broad `<all_urls>`, `"tabs"`, or `"scripting"` permissions are requested.
 
 ## Environment Variables
 

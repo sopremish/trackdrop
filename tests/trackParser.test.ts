@@ -179,4 +179,21 @@ describe('extractTrackFromDom', () => {
     expect(areTracksEquivalent(first, sameAgain)).toBe(true);
     expect(areTracksEquivalent(first, nextTrack)).toBe(false);
   });
+
+  it('rejects non-HTTPS thumbnail URLs to prevent mixed content or unsafe schemes', () => {
+    const doc = createYtMusicDoc(`
+      <ytmusic-player-bar>
+        <div class="title">Safe Track</div>
+        <div class="byline">Artist</div>
+        <img class="image" src="http://example.com/insecure.jpg" />
+      </ytmusic-player-bar>
+    `);
+
+    const result = extractTrackFromDom(
+      doc,
+      'https://music.youtube.com/watch?v=dX3k_QDnzHE',
+    );
+    expect(result.status).toBe('detected');
+    expect(result.track?.thumbnailUrl).toBeUndefined();
+  });
 });

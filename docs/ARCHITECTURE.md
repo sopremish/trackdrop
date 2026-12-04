@@ -7,11 +7,11 @@ TrackDrop is a client-only Chrome Manifest V3 extension built with WXT, React, T
 - `entrypoints/background.ts` — Minimal MV3 background service worker; clears stored `preferredTabId` if that YouTube Music tab closes.
 - `entrypoints/ytmusic.content.ts` — Isolated-world content script scoped strictly to `https://music.youtube.com/*`. Observes `ytmusic-player-bar`, SPA navigation events, and `<video>` playback events; debounces and deduplicates updates; answers `GET_CURRENT_TRACK` snapshots.
 - `entrypoints/ytmusic-bridge.content.ts` — `MAIN`-world content script scoped strictly to `https://music.youtube.com/*`. Reads `#movie_player.getVideoData().video_id` on demand via a synchronous custom event so tracks playing from Home, Explore, or Playlists (where the browser URL lacks `?v=`) still resolve a verified `videoId`.
-- `entrypoints/popup/` — React popup UI (`360px` wide, `460px+` min height) organized into `Header`, `NowPlayingCard`, `WelcomeAuthCard`, `PlaylistSection`, `SettingsPanel`, and `Footer`.
-- `lib/auth/googleAuth.ts` — Chrome Identity OAuth 2.0 wrapper, token refresh-on-401 handling, token revocation on disconnect, and placeholder/configuration detection.
+- `entrypoints/popup/` — React popup UI (`360px` wide, `480px+` min height) organized into `Header`, `NowPlayingCard`, `WelcomeAuthCard`, `PlaylistSection`, `SettingsPanel`, `Footer`, and `TrackDropLogo`.
+- `lib/auth/googleAuth.ts` — Chrome Identity OAuth 2.0 wrapper (`getAuthToken` + `launchWebAuthFlow` fallback), token refresh-on-401 handling, token revocation on disconnect, and configuration detection.
 - `lib/youtube/youtubeApi.ts` — Typed YouTube Data API v3 client (`playlists.list` with `nextPageToken` pagination, `playlistItems.list` duplicate check, `playlistItems.insert`, local filtering, and error normalization).
 - `lib/track-detection/` — Pure DOM extraction (`parser.ts`), multi-tab resolution (`tabResolver.ts`), and Chrome tab querying (`tabQuery.ts`).
-- `lib/storage/extensionStorage.ts` — `chrome.storage.local` wrapper storing non-secret UI state (`playlistsCache`, `authDisconnectedByUser`, `preferredTabId`).
+- `lib/storage/extensionStorage.ts` — `chrome.storage.local` wrapper for non-secret UI state (`playlistsCache`, `authDisconnectedByUser`, `authMethod`, `preferredTabId`) and ephemeral `chrome.storage.session` storage for web-flow access tokens.
 - `lib/messaging/protocol.ts` — Runtime message types between content scripts, background, and popup.
 - `lib/types/index.ts` — Shared domain types.
 

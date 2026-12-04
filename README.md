@@ -47,7 +47,7 @@ Saving a song while listening on YouTube Music normally requires switching back 
 - **Multi-tab awareness**: Queries all open `music.youtube.com` tabs, prefers the active/focused playing tab, and presents a tab selector if multiple tabs are ambiguously active.
 - **Local playlist search**: Filters your fetched playlists instantaneously without extra API requests.
 - **Cross-browser Chromium OAuth**: Uses `chrome.identity.getAuthToken` in Google Chrome and automatically falls back to `chrome.identity.launchWebAuthFlow` in Comet, Brave, Edge, Arc, Vivaldi, and other Chromium-based browsers.
-- **Minimal dark UI**: Compact 360px popup built for low visual noise with clear loading, empty, success, and retryable error states.
+- **Warm retro-modern minimal UI**: Compact 360px popup using TrackDrop's droplet-vinyl-note brand identity, warm plum/cream/terracotta palette, skeleton loading states, vinyl-sleeve & cassette empty states, and two-step disconnect confirmation.
 
 ## How It Works
 
@@ -57,19 +57,20 @@ Saving a song while listening on YouTube Music normally requires switching back 
 4. **YouTube Data API v3 (`lib/youtube/youtubeApi.ts`)** fetches `mine=true` playlists (with `nextPageToken` pagination, sorted alphabetically), checks for existing entries, and inserts tracks via `POST /playlistItems`.
 
 ## Screenshots
+
 <p align="center">
-  <img src="https://github.com/user-attachments/assets/37a38c30-bcf5-4433-b8ba-5105b53257e9" width="180" alt="TrackDrop Logo" />
+  <img src="https://github.com/user-attachments/assets/37a38c30-bcf5-4433-b8ba-5105b53257e9" width="100" alt="TrackDrop Logo" />
 </p>
 
 <p align="center">
-  <img src="https://github.com/user-attachments/assets/b17e7c4e-7d90-4aa9-9865-92ed8c0f629a" width="220" alt="TrackDrop Interface" />
-  <img src="https://github.com/user-attachments/assets/6ce52ed8-87cd-4f37-87fd-98779aff0692" width="220" alt="TrackDrop Interface" />
+  <img src="https://github.com/user-attachments/assets/b17e7c4e-7d90-4aa9-9865-92ed8c0f629a" width="172" alt="TrackDrop Now Playing and Playlist Picker" />
+  &nbsp;&nbsp;
+  <img src="https://github.com/user-attachments/assets/6ce52ed8-87cd-4f37-87fd-98779aff0692" width="172" alt="TrackDrop Welcome and Empty States" />
 </p>
 
 <p align="center">
-  <img src="https://github.com/user-attachments/assets/4438abdb-748f-44f2-969b-6582d6ab49e6" width="300" alt="TrackDrop Success Notification" />
+  <img src="https://github.com/user-attachments/assets/4438abdb-748f-44f2-969b-6582d6ab49e6" width="236" alt="TrackDrop Added to Playlist Notification" />
 </p>
-
 
 ## Technology Stack
 
@@ -93,8 +94,10 @@ trackdrop/
 │   └── PULL_REQUEST_TEMPLATE.md
 ├── docs/
 │   ├── ARCHITECTURE.md
+│   ├── CHROME_WEB_STORE.md
 │   ├── DEVELOPMENT.md
 │   ├── GOOGLE_SETUP.md
+│   ├── PRIVACY_POLICY.md
 │   └── TESTING.md
 ├── entrypoints/
 │   ├── background.ts
@@ -114,7 +117,8 @@ trackdrop/
 │   ├── types/
 │   └── youtube/
 ├── public/
-│   └── icons/
+│   ├── icons/
+│   └── logo/
 ├── tests/
 ├── .env.example
 ├── .gitignore
@@ -213,10 +217,10 @@ Automated tests use Vitest, `jsdom`, mocked Chrome Extension APIs, and mocked Yo
 
 - **Client-only**: No TrackDrop backend, telemetry, analytics, or listening history collection.
 - **No secrets in code**: Neither OAuth client secrets nor passwords are stored or used.
-- **Minimal permissions**: Only `identity`, `storage`, and `tabs`, scoped strictly to `https://music.youtube.com/*` and `https://www.googleapis.com/*`.
+- **Minimal permissions**: Only `identity` and `storage` permissions, plus `host_permissions` scoped strictly to `https://music.youtube.com/*` and `https://www.googleapis.com/*` (no broad `"tabs"` or `<all_urls>` access).
 - **Token hygiene**: Access tokens are never logged or written to `chrome.storage.local` (web-flow session tokens stay in ephemeral MV3 `chrome.storage.session` and are revoked on disconnect).
 
-See [SECURITY.md](SECURITY.md) to report a vulnerability.
+See [docs/PRIVACY_POLICY.md](docs/PRIVACY_POLICY.md) for the full privacy disclosure and [SECURITY.md](SECURITY.md) to report a vulnerability.
 
 ## Known Limitations
 
@@ -227,7 +231,7 @@ See [SECURITY.md](SECURITY.md) to report a vulnerability.
 
 ## Roadmap
 
-- Capture and publish popup screenshots in `docs/assets/`.
+- Publish official Chrome Web Store listing (see [docs/CHROME_WEB_STORE.md](docs/CHROME_WEB_STORE.md)).
 - Optional keyboard shortcut to open the TrackDrop popup while browsing.
 - Live E2E verification script against test playlists.
 
