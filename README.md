@@ -57,11 +57,11 @@ Saving a song while listening on YouTube Music normally requires switching back 
 4. **YouTube Data API v3 (`lib/youtube/youtubeApi.ts`)** fetches `mine=true` playlists (with `nextPageToken` pagination, sorted alphabetically), checks for existing entries, and inserts tracks via `POST /playlistItems`.
 
 ## Screenshots
+<img width="620" height="618" alt="image" src="https://github.com/user-attachments/assets/37a38c30-bcf5-4433-b8ba-5105b53257e9" />
+<img width="450" height="673" alt="image" src="https://github.com/user-attachments/assets/b17e7c4e-7d90-4aa9-9865-92ed8c0f629a" />
+<img width="447" height="677" alt="image" src="https://github.com/user-attachments/assets/6ce52ed8-87cd-4f37-87fd-98779aff0692" />
+<img width="450" height="282" alt="image" src="https://github.com/user-attachments/assets/4438abdb-748f-44f2-969b-6582d6ab49e6" />
 
-> Placeholder section — screenshots of the popup UI (`360×520` dark interface) and playlist confirmation state can be added under `docs/assets/` after live UI capture.
-
-- *Popup — Currently Playing & Playlist Picker (placeholder)*
-- *Popup — Connect Google / Setup Guidance (placeholder)*
 
 ## Technology Stack
 
