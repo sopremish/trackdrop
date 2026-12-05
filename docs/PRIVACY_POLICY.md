@@ -36,4 +36,4 @@ You can disconnect your Google account at any time from **Settings → Disconnec
 
 ## 5. Contact
 
-For privacy questions or reports, please open an issue or contact the maintainer (`@Blood-Prince007`) via the project repository: https://github.com/Blood-Prince007/trackdrop.
+For privacy questions or reports, please open an issue or contact the maintainer (`@sopremish`) via the project repository: https://github.com/sopremish/trackdrop.

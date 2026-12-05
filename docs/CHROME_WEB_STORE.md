@@ -62,7 +62,7 @@ pnpm run zip
 - **Remote code**: **No**, TrackDrop does not use remotely hosted executable code; all JavaScript and CSS is bundled in the extension package.
 
 ### Privacy Policy URL
-`https://github.com/Blood-Prince007/trackdrop/blob/main/docs/PRIVACY_POLICY.md`
+`https://github.com/sopremish/trackdrop/blob/main/docs/PRIVACY_POLICY.md`
 
 ### Data Usage Certification
 - Certify that TrackDrop handles authentication info / user activity solely on-device and directly with Google's official OAuth & YouTube Data APIs to provide its single-purpose playlist-saving feature.

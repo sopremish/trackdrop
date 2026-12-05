@@ -144,7 +144,7 @@ trackdrop/
 ## Installation
 
 ```bash
-git clone https://github.com/Blood-Prince007/trackdrop.git
+git clone https://github.com/sopremish/trackdrop.git
 cd trackdrop
 pnpm install
 ```
@@ -245,4 +245,4 @@ Licensed under the [MIT License](LICENSE).
 
 ## Author & Maintainer
 
-- **Prem Sonar** — [@Blood-Prince007](https://github.com/Blood-Prince007)
+- **Prem Sonar** — [@sopremish](https://github.com/sopremish)
